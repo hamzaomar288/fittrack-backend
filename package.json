@@ -18,5 +18,8 @@
   "bugs": {
     "url": "https://github.com/hamzaomar288/fittrack-backend/issues"
   },
-  "homepage": "https://github.com/hamzaomar288/fittrack-backend#readme"
+  "homepage": "https://github.com/hamzaomar288/fittrack-backend#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
 }
