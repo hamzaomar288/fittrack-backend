@@ -59,3 +59,45 @@ DESCRIBE schedules;
 
 -- Display all schedules
 SELECT * FROM schedules;
+
+-- Select the FitTrack database
+USE fittrack;
+
+-- Create the bookings table
+CREATE TABLE IF NOT EXISTS bookings (
+
+    -- Unique ID for each booking
+    id INT AUTO_INCREMENT PRIMARY KEY,
+
+    -- Connect the booking to a user
+    user_id INT NOT NULL,
+
+    -- Connect the booking to a schedule
+    schedule_id INT NOT NULL,
+
+    -- Current status of the booking
+    status ENUM('pending', 'confirmed', 'cancelled')
+    NOT NULL DEFAULT 'pending',
+
+    -- Automatically save the booking creation time
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    -- Connect to the users table
+    FOREIGN KEY (user_id) REFERENCES users(id),
+
+    -- Connect to the schedules table
+    FOREIGN KEY (schedule_id) REFERENCES schedules(id),
+
+    -- Prevent duplicate bookings
+    UNIQUE (user_id, schedule_id)
+
+);
+
+-- Display all tables
+SHOW TABLES;
+
+-- Display the bookings table structure
+DESCRIBE bookings;
+
+-- Display all bookings
+SELECT * FROM bookings;
