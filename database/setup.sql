@@ -101,3 +101,56 @@ DESCRIBE bookings;
 
 -- Display all bookings
 SELECT * FROM bookings;
+
+-- Select the FitTrack database
+USE fittrack;
+
+-- Create the workouts table
+CREATE TABLE IF NOT EXISTS workouts (
+
+    -- Unique ID for each workout record
+    id INT AUTO_INCREMENT PRIMARY KEY,
+
+    -- ID of the member recording the workout
+    user_id INT NOT NULL,
+
+    -- Name of the exercise
+    exercise_name VARCHAR(100) NOT NULL,
+
+    -- Number of sets
+    sets INT,
+
+    -- Number of repetitions per set
+    reps INT,
+
+    -- Weight lifted in kilograms
+    weight DECIMAL(6,2),
+
+    -- Exercise duration in minutes
+    duration INT NOT NULL,
+
+    -- Date of the workout
+    workout_date DATE NOT NULL,
+
+    -- Automatically save the creation time
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    -- Validate workout values
+    CHECK (sets > 0),
+    CHECK (reps > 0),
+    CHECK (weight >= 0),
+    CHECK (duration > 0),
+
+    -- Connect workouts to the users table
+    FOREIGN KEY (user_id) REFERENCES users(id)
+
+);
+
+-- Display all tables
+SHOW TABLES;
+
+-- Display the workouts table structure
+DESCRIBE workouts;
+
+-- Display all workout records
+SELECT * FROM workouts;
