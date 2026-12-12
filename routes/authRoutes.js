@@ -1,20 +1,24 @@
 // Import Express
 const express = require('express');
-// Import authentication functions
+// Import authentication controllers
 const {
     register,
     login,
     getCurrentUser,
     logout
 } = require('../controllers/authController');
-// Create the authentication router
+// Import authentication middleware
+const {
+    requireAuth
+} = require('../middleware/authMiddleware');
+// Create the router
 const router = express.Router();
-// Registration endpoint
+// Public registration endpoint
 router.post('/register', register);
-// Login endpoint
+// Public login endpoint
 router.post('/login', login);
-// Currnt user endpoint
-router.get('/me', getCurrentUser);
+// Protected current user endpoint
+router.get('/me', requireAuth, getCurrentUser);
 // Logout endpoint
 router.post('/logout', logout);
 // Export the router

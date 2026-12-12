@@ -3,12 +3,10 @@ const bcrypt = require('bcryptjs');
 // Import functions from the user model
 const {
     findUserByEmail,
-    createUser,
-    findUserById
-} = require('../models/userModel.js');
-//  REGISTER 
+    createUser
+} = require('../models/userModel');
+// REGISTER 
 const register = async (req, res) => {
-
     try {
         // Get registration information
         const { name, email, password } = req.body || {};
@@ -77,7 +75,8 @@ const register = async (req, res) => {
         });
     }
 };
-//  LOGIN 
+// LOGIN 
+
 const login = async (req, res) => {
     try {
         // Get login information
@@ -97,7 +96,7 @@ const login = async (req, res) => {
                 message: 'Invalid input'
             });
         }
-        // Reject passwords exceeding bcrypt's limit
+        // Check bcrypt password limit
         if (Buffer.byteLength(password, 'utf8') > 72) {
             return res.status(401).json({
                 message: 'Invalid email or password'
@@ -161,45 +160,18 @@ const login = async (req, res) => {
         });
     }
 };
-//  CURRENT USER 
-const getCurrentUser = async (req, res) => {
-    try {
-        // Check whether the member is logged in
-        if (!req.session.userId) {
-            return res.status(401).json({
-                message: 'You are not logged in'
-            });
-        }
-        // Find the member using the stored ID
-        const user = await findUserById(
-            req.session.userId
-        );
-        // Check whether the account still exists
-        if (!user) {
-            return res.status(401).json({
-                message: 'Invalid session'
-            });
-        }
-        // Return the authenticated member
-        return res.status(200).json({
-            message: 'Authenticated user',
-            user: user
-        });
-    } catch (error) {
-        // Display the error in the terminal
-        console.error('Session error:', error.code || error.name);
+// CURRENT USER 
 
-        // Return server error
-        return res.status(500).json({
-            message: 'Internal server error'
-        });
-    }
+const getCurrentUser = (req, res) => {
+
+    // Return the user provided by authentication middleware
+    return res.status(200).json({
+        message: 'Authenticated user',
+        user: req.user
+    });
 };
-
 // LOGOUT 
-
 const logout = (req, res) => {
-
     // Destroy the session on the server
     req.session.destroy((error) => {
         // Check whether session destruction failed
@@ -216,8 +188,8 @@ const logout = (req, res) => {
         });
     });
 };
-
-// Export authentication functions
+//  EXPORTS 
+// Export all authentication functions
 module.exports = {
     register,
     login,
