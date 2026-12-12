@@ -1,5 +1,4 @@
 # fittrack-backend
-FitTrack Backend
 
 Project Overview
 

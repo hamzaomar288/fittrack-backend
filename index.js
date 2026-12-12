@@ -1,19 +1,50 @@
-// Import the Express package
 const express = require('express');
-// Import the health router from the routes folder
+const session = require('express-session');
+
 const healthRoutes = require('./routes/healthRoutes');
-// Create the Express application
+const authRoutes = require('./routes/authRoutes');
+const programRoutes = require('./routes/programRoutes');
+const scheduleRoutes = require('./routes/scheduleRoutes');
+const bookingRoutes = require('./routes/bookingRoutes');
+const workoutRoutes = require('./routes/workoutRoutes');
+const progressRoutes = require('./routes/progressRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 const app = express();
-// Allow the application to receive JSON data
+// Enable JSON requests
 app.use(express.json());
-// Create the welcome API endpoint
+// Check session secret
+if (!process.env.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET is missing');
+}
+// Configure shared session authentication
+const sessionMiddleware = session({
+    name: 'fittrack.sid',
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 1000
+    }
+});
+// Enable session authentication
+app.use(sessionMiddleware);
+// Welcome endpoint
 app.get('/', (req, res) => {
-    // Return the welcome message
     res.status(200).json({
         message: 'Welcome to FitTrack API'
     });
-})
-// Connect the health router to the API address
+});
+// Connect API routes
 app.use('/api/v1/health', healthRoutes);
-// Export the application to server.js
-module.exports = { app };
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/programs', programRoutes);
+app.use('/api/v1/schedules', scheduleRoutes);
+app.use('/api/v1/bookings', bookingRoutes);
+app.use('/api/v1/workouts', workoutRoutes);
+app.use('/api/v1/progress', progressRoutes);
+app.use('/api/v1/admin', adminRoutes);
+// Export the app and shared session middleware
+module.exports = { app, sessionMiddleware };
