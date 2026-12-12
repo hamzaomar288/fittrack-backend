@@ -6,6 +6,8 @@ const session = require('express-session');
 const healthRoutes = require('./routes/healthRoutes');
 // Import the authentication router
 const authRoutes = require('./routes/authRoutes');
+// Import the training programs router
+const programRoutes = require('./routes/programRoutes');
 // Create the Express application
 const app = express();
 // Allow the application to receive JSON data
@@ -43,5 +45,8 @@ app.get('/', (req, res) => {
 app.use('/api/v1/health', healthRoutes);
 // Connect the authentication router
 app.use('/api/v1/auth', authRoutes);
+
+// Connect the training programs router
+app.use('/api/v1/programs', programRoutes);
 // Export the application to server.js
 module.exports = { app };
