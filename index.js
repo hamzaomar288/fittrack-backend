@@ -1,5 +1,6 @@
 const express = require('express');
 const session = require('express-session');
+
 const healthRoutes = require('./routes/healthRoutes');
 const authRoutes = require('./routes/authRoutes');
 const programRoutes = require('./routes/programRoutes');
@@ -23,12 +24,12 @@ const sessionMiddleware = session({
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: true,
         sameSite: 'lax',
         maxAge: 60 * 60 * 1000
     }
 });
-// Enable session authentication for HTTP
+// Enable session authentication
 app.use(sessionMiddleware);
 // Welcome endpoint
 app.get('/', (req, res) => {
