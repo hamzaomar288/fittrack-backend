@@ -177,7 +177,52 @@ USE fittrack;
 -- Display all training programs
 SELECT * FROM programs;
 
+USE fittrack;
 
+DESCRIBE schedules;
 
+SELECT * FROM schedules;
 
+-- SCHEDULES API TESTING AND VERIFICATION
+-- Select the FitTrack database
+USE fittrack;
+
+-- Display all remaining schedules
+SELECT * FROM schedules;
+
+-- Display schedules with their program names
+SELECT
+    schedules.id AS schedule_id,
+    schedules.program_id,
+    programs.name AS program_name,
+    schedules.session_date,
+    schedules.start_time,
+    schedules.capacity
+FROM schedules
+INNER JOIN programs
+ON schedules.program_id = programs.id;
+
+-- Verify that test schedule ID 5 was deleted
+SELECT * FROM schedules
+WHERE id = 5;
+
+-- Count the remaining schedules
+SELECT COUNT(*) AS total_schedules
+FROM schedules;
+
+-- Verify administrator and member roles
+SELECT id, name, email, role
+FROM users;
+
+-- BOOKINGS API
+USE fittrack;
+
+-- Display the bookings table structure
+DESCRIBE bookings;
+
+-- Display all existing bookings
+SELECT * FROM bookings;
+
+-- Verify booking constraints and foreign keys
+SHOW CREATE TABLE bookings;
 
