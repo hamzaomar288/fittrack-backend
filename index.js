@@ -15,8 +15,8 @@ app.use(express.json());
 if (!process.env.SESSION_SECRET) {
     throw new Error('SESSION_SECRET is missing');
 }
-// Configure session authentication
-app.use(session({
+// Configure shared session authentication
+const sessionMiddleware = session({
     name: 'fittrack.sid',
     secret: process.env.SESSION_SECRET,
     resave: false,
@@ -27,7 +27,9 @@ app.use(session({
         sameSite: 'lax',
         maxAge: 60 * 60 * 1000
     }
-}));
+});
+// Enable session authentication for HTTP
+app.use(sessionMiddleware);
 // Welcome endpoint
 app.get('/', (req, res) => {
     res.status(200).json({
@@ -43,4 +45,5 @@ app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/workouts', workoutRoutes);
 app.use('/api/v1/progress', progressRoutes);
 app.use('/api/v1/admin', adminRoutes);
-module.exports = { app };
+// Export the app and shared session middleware
+module.exports = { app, sessionMiddleware };
