@@ -5,6 +5,7 @@ const authRoutes = require('./routes/authRoutes');
 const programRoutes = require('./routes/programRoutes');
 const scheduleRoutes = require('./routes/scheduleRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
+const workoutRoutes = require('./routes/workoutRoutes');
 const app = express();
 // Enable JSON requests
 app.use(express.json());
@@ -37,4 +38,5 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/programs', programRoutes);
 app.use('/api/v1/schedules', scheduleRoutes);
 app.use('/api/v1/bookings', bookingRoutes);
+app.use('/api/v1/workouts', workoutRoutes);
 module.exports = { app };
