@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Progress | FitTrack</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<!-- Navigation and shared account controls -->
+<header><a class="brand" href="index.html">FIT<span>TRACK</span></a><nav><a href="home.html">Home</a><a href="programs.html">Programs</a><a href="schedules.html">Schedules</a><a href="bookings.html">Bookings</a><a href="workouts.html" data-member>Workouts</a><a href="progress.html" data-member>Progress</a><a href="admin.html" data-admin hidden>Admin</a></nav><button id="logout">Logout</button></header>
+<main>
+<!-- Page content and feedback -->
+<h1>Progress</h1><p id="message" role="status"></p>
+<p id="identity"></p><p id="notice" role="status"></p><button id="theme">Change theme</button>
+<div id="stats" class="cards"></div><h2>Exercises</h2><div class="tablewrap"><table><thead><tr><th>Exercise Name</th><th>Total Workouts</th><th>Max Weight</th><th>Average Weight</th><th>Total Volume</th></tr></thead><tbody id="exercises"></tbody></table></div><h2>History</h2><div class="tablewrap"><table><thead><tr><th>Workout Date</th><th>Exercise Name</th><th>Total Minutes</th><th>Max Weight</th><th>Total Volume</th></tr></thead><tbody id="history"></tbody></table></div>
+</main><footer>FitTrack · Gym management and fitness tracking</footer>
+<!-- Load configuration before page logic -->
+<script src="config.js"></script><script src="script.js"></script><script src="notifications.js"></script>
+<script src="progress.js"></script>
+</body></html>

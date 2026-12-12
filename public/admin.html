@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Admin | FitTrack</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<!-- Navigation and shared account controls -->
+<header><a class="brand" href="index.html">FIT<span>TRACK</span></a><nav><a href="home.html">Home</a><a href="programs.html">Programs</a><a href="schedules.html">Schedules</a><a href="bookings.html">Bookings</a><a href="workouts.html" data-member>Workouts</a><a href="progress.html" data-member>Progress</a><a href="admin.html" data-admin hidden>Admin</a></nav><button id="logout">Logout</button></header>
+<main>
+<!-- Page content and feedback -->
+<h1>Admin</h1><p id="message" role="status"></p>
+<p id="identity"></p><p id="notice" role="status"></p><button id="theme">Change theme</button>
+<div id="stats" class="cards"></div><h2>Members</h2><div class="tablewrap"><table><thead><tr><th>Id</th><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody id="members"></tbody></table></div><h2>Booking Statistics</h2><div class="tablewrap"><table><thead><tr><th>Program Name</th><th>Total Bookings</th><th>Pending Bookings</th><th>Confirmed Bookings</th><th>Cancelled Bookings</th></tr></thead><tbody id="booking-statistics"></tbody></table></div><h2>Session Statistics</h2><div class="tablewrap"><table><thead><tr><th>Program Name</th><th>Session Date</th><th>Capacity</th><th>Occupied Places</th><th>Available Places</th></tr></thead><tbody id="session-statistics"></tbody></table></div>
+</main><footer>FitTrack · Gym management and fitness tracking</footer>
+<!-- Load configuration before page logic -->
+<script src="config.js"></script><script src="script.js"></script><script src="notifications.js"></script>
+<script src="admin.js"></script>
+</body></html>

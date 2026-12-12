@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Create account | FitTrack</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<!-- Navigation and shared account controls -->
+<header><a class="brand" href="index.html">FIT<span>TRACK</span></a><nav><a href="login.html">Login</a><a href="signup.html">Sign up</a></nav></header>
+<main>
+<!-- Page content and feedback -->
+<h1>Create account</h1><p id="message" role="status"></p>
+
+<form id="signupForm"> <label for="name">Name</label><input id="name" required minlength="2" maxlength="100"><label for="email">Email</label><input id="email" type="email" required maxlength="255"><label for="password">Password</label><input id="password" type="password" required minlength="12" autocomplete="new-password"><button type="submit">Create account</button></form><p><a href="login.html">Already registered? Login</a></p>
+</main><footer>FitTrack · Gym management and fitness tracking</footer>
+<!-- Load configuration before page logic -->
+<script src="config.js"></script>
+<script src="signup.js"></script>
+</body></html>

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Programs | FitTrack</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<!-- Navigation and shared account controls -->
+<header><a class="brand" href="index.html">FIT<span>TRACK</span></a><nav><a href="home.html">Home</a><a href="programs.html">Programs</a><a href="schedules.html">Schedules</a><a href="bookings.html">Bookings</a><a href="workouts.html" data-member>Workouts</a><a href="progress.html" data-member>Progress</a><a href="admin.html" data-admin hidden>Admin</a></nav><button id="logout">Logout</button></header>
+<main>
+<!-- Page content and feedback -->
+<h1>Programs</h1><p id="message" role="status"></p>
+<p id="identity"></p><p id="notice" role="status"></p><button id="theme">Change theme</button>
+<form id="recordForm" hidden><h2 id="formTitle">Add record</h2><label for="name">Name</label><input id="name" type="text" required maxlength="100"><label for="description">Description</label><input id="description" type="text" ><label for="duration">Duration</label><input id="duration" type="number" required min="1"><button type="submit">Save</button><button type="button" id="reset">Clear</button></form><div class="tablewrap"><table><thead><tr><th>Id</th><th>Name</th><th>Description</th><th>Duration</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main><footer>FitTrack · Gym management and fitness tracking</footer>
+<!-- Load configuration before page logic -->
+<script src="config.js"></script><script src="script.js"></script><script src="notifications.js"></script>
+<script src="programs.js"></script>
+</body></html>
