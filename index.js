@@ -8,6 +8,8 @@ const healthRoutes = require('./routes/healthRoutes');
 const authRoutes = require('./routes/authRoutes');
 // Import the training programs router
 const programRoutes = require('./routes/programRoutes');
+// Import the schedule router
+const scheduleRoutes = require('./routes/scheduleRoutes');
 // Create the Express application
 const app = express();
 // Allow the application to receive JSON data
@@ -45,8 +47,9 @@ app.get('/', (req, res) => {
 app.use('/api/v1/health', healthRoutes);
 // Connect the authentication router
 app.use('/api/v1/auth', authRoutes);
-
 // Connect the training programs router
 app.use('/api/v1/programs', programRoutes);
+// Connect the schedule router
+app.use('/api/v1/schedules', scheduleRoutes);
 // Export the application to server.js
 module.exports = { app };

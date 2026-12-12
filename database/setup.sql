@@ -154,3 +154,30 @@ DESCRIBE workouts;
 
 -- Display all workout records
 SELECT * FROM workouts;
+
+USE fittrack;
+
+SELECT * FROM users;
+
+-- Select the FitTrack database
+USE fittrack;
+
+-- Promote the test member to administrator
+UPDATE users
+SET role = 'admin'
+WHERE email = 'member@example.com';
+
+-- Display all user roles
+SELECT id, name, email, role
+FROM users;
+
+-- Select the FitTrack database
+USE fittrack;
+
+-- Display all training programs
+SELECT * FROM programs;
+
+
+
+
+
