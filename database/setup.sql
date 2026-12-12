@@ -365,3 +365,113 @@ LEFT JOIN workouts w
     ON u.id = w.user_id
 GROUP BY u.id, u.name, u.role
 ORDER BY u.id;
+
+
+
+-- ADMIN DASHBOARD API VERIFICATION
+
+USE fittrack;
+
+-- Verify overall gym statistics
+SELECT
+    (SELECT COUNT(*) FROM users)
+        AS total_users,
+
+    (SELECT COUNT(*) FROM users
+        WHERE role = 'user')
+        AS total_members,
+
+    (SELECT COUNT(*) FROM users
+        WHERE role = 'admin')
+        AS total_admins,
+
+    (SELECT COUNT(*) FROM programs)
+        AS total_programs,
+
+    (SELECT COUNT(*) FROM schedules)
+        AS total_schedules,
+
+    (SELECT COUNT(*) FROM bookings)
+        AS total_bookings,
+
+    (SELECT COUNT(*) FROM workouts)
+        AS total_workouts,
+
+    (SELECT COALESCE(SUM(duration), 0)
+        FROM workouts)
+        AS total_training_minutes;
+
+-- Verify booking status statistics
+SELECT
+    status,
+    COUNT(*) AS total
+FROM bookings
+GROUP BY status;
+
+-- Verify registered users without password hashes
+SELECT
+    id,
+    name,
+    email,
+    role,
+    created_at
+FROM users
+ORDER BY id;
+
+
+-- ADMIN DASHBOARD ADDITIONAL VERIFICATION
+
+USE fittrack;
+
+-- Verify all booking status totals
+SELECT
+    COUNT(*) AS total_bookings,
+    COUNT(CASE WHEN status = 'pending'
+        THEN 1 END) AS pending_bookings,
+    COUNT(CASE WHEN status = 'confirmed'
+        THEN 1 END) AS confirmed_bookings,
+    COUNT(CASE WHEN status = 'cancelled'
+        THEN 1 END) AS cancelled_bookings
+FROM bookings;
+
+-- Verify booking statistics for each program
+SELECT
+    p.id AS program_id,
+    p.name AS program_name,
+    COUNT(b.id) AS total_bookings,
+    COUNT(CASE WHEN b.status = 'pending'
+        THEN 1 END) AS pending_bookings,
+    COUNT(CASE WHEN b.status = 'confirmed'
+        THEN 1 END) AS confirmed_bookings,
+    COUNT(CASE WHEN b.status = 'cancelled'
+        THEN 1 END) AS cancelled_bookings
+FROM programs p
+LEFT JOIN schedules s
+    ON p.id = s.program_id
+LEFT JOIN bookings b
+    ON s.id = b.schedule_id
+GROUP BY p.id, p.name
+ORDER BY p.id;
+
+-- Verify session capacity statistics
+SELECT
+    s.id AS schedule_id,
+    p.name AS program_name,
+    s.session_date,
+    s.start_time,
+    s.capacity,
+    COUNT(b.id) AS occupied_places,
+    s.capacity - COUNT(b.id) AS available_places
+FROM schedules s
+JOIN programs p
+    ON s.program_id = p.id
+LEFT JOIN bookings b
+    ON s.id = b.schedule_id
+    AND b.status IN ('pending', 'confirmed')
+GROUP BY
+    s.id,
+    p.name,
+    s.session_date,
+    s.start_time,
+    s.capacity
+ORDER BY s.id;
