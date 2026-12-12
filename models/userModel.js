@@ -16,19 +16,27 @@ const findUserByEmail = async (email) => {
 
 // Create a new member in the users table
 const createUser = async (name, email, password) => {
-
     // Insert the member information into MySQL
     const [result] = await pool.execute(
         'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
         [name, email, password, 'user']
     );
-
     // Return the ID of the new member
     return result.insertId;
 };
-
+// Find a member using their ID
+const findUserById = async (id) => {
+    // Retrieve member information without the password
+    const [rows] = await pool.execute(
+        'SELECT id, name, email, role FROM users WHERE id = ?',
+        [id]
+    );
+    // Return the matching member
+    return rows[0];
+};
 // Export the functions for the controller
 module.exports = {
     findUserByEmail,
-    createUser
+    createUser,
+    findUserById
 };
