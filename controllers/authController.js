@@ -1,53 +1,58 @@
-// Import bcrypt for password hashing and verification
+// Import bcrypt
 const bcrypt = require('bcryptjs');
 
-// Import functions from the user model
+// Import user model functions
 const {
     findUserByEmail,
     createUser
 } = require('../models/userModel');
 
-// Import the security logger
+// Import security logging
 const {
     logSecurityEvent
 } = require('../utils/securityLogger');
 
 // REGISTER
 const register = async (req, res) => {
+
     try {
 
-        // Get registration information
         const { name, email, password } = req.body || {};
 
-        // Check required fields
-        if (!name || !email || !password) {
-            return res.status(400).json({
-                message: 'Name, email and password are required'
-            });
-        }
-
-        // Check input types
+        // Validate required fields and types
         if (
             typeof name !== 'string' ||
             typeof email !== 'string' ||
             typeof password !== 'string'
         ) {
             return res.status(400).json({
-                message: 'Invalid input'
+                message: 'Name, email and password are required'
             });
         }
 
-        // Check password length
+        // Validate name and email
         if (
-            password.length < 8 ||
+            !name.trim() ||
+            name.trim().length > 100 ||
+            email.length > 255 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+        ) {
+            return res.status(400).json({
+                message: 'Invalid name or email'
+            });
+        }
+
+        // Validate password length
+        if (
+            password.length < 12 ||
             Buffer.byteLength(password, 'utf8') > 72
         ) {
             return res.status(400).json({
-                message: 'Password must have at least 8 characters and at most 72 bytes'
+                message: 'Password must have at least 12 characters and at most 72 bytes'
             });
         }
 
-        // Check if the email already exists
+        // Check whether the email exists
         const existingUser = await findUserByEmail(email);
 
         if (existingUser) {
@@ -56,42 +61,42 @@ const register = async (req, res) => {
             });
         }
 
-        // Hash the password using bcrypt
-        const hashedPassword = await bcrypt.hash(password, 12);
+        // Hash the password
+        const hashedPassword = await bcrypt.hash(
+            password,
+            12
+        );
 
         // Create the new member
         const userId = await createUser(
-            name,
+            name.trim(),
             email,
             hashedPassword
         );
 
         // Record successful registration
         logSecurityEvent('INFO', 'REGISTRATION_SUCCESS', {
-            userId: userId
+            userId
         });
 
-        // Return successful registration
         return res.status(201).json({
             message: 'Registration successful',
             user: {
                 id: userId,
-                name: name,
-                email: email,
+                name: name.trim(),
+                email,
                 role: 'user'
             }
         });
 
     } catch (error) {
 
-        // Handle duplicate email errors
         if (error.code === 'ER_DUP_ENTRY') {
             return res.status(409).json({
                 message: 'Email already registered'
             });
         }
 
-        // Record registration errors
         logSecurityEvent('ERROR', 'REGISTRATION_ERROR', {
             error: error.code || error.name
         });
@@ -104,27 +109,17 @@ const register = async (req, res) => {
 
 // LOGIN
 const login = async (req, res) => {
+
     try {
 
-        // Get login information
         const { email, password } = req.body || {};
 
-        // Check required fields
-        if (!email || !password) {
-
-            logSecurityEvent('WARN', 'LOGIN_FAILED', {
-                reason: 'Missing credentials'
-            });
-
-            return res.status(400).json({
-                message: 'Email and password are required'
-            });
-        }
-
-        // Check input types
+        // Validate login information
         if (
             typeof email !== 'string' ||
-            typeof password !== 'string'
+            typeof password !== 'string' ||
+            !email ||
+            !password
         ) {
 
             logSecurityEvent('WARN', 'LOGIN_FAILED', {
@@ -132,12 +127,15 @@ const login = async (req, res) => {
             });
 
             return res.status(400).json({
-                message: 'Invalid input'
+                message: 'Email and password are required'
             });
         }
 
         // Check bcrypt password limit
-        if (Buffer.byteLength(password, 'utf8') > 72) {
+        if (
+            email.length > 255 ||
+            Buffer.byteLength(password, 'utf8') > 72
+        ) {
 
             logSecurityEvent('WARN', 'LOGIN_FAILED', {
                 reason: 'Invalid credentials'
@@ -148,10 +146,9 @@ const login = async (req, res) => {
             });
         }
 
-        // Find the member by email
+        // Find the user
         const user = await findUserByEmail(email);
 
-        // Check whether the member exists
         if (!user) {
 
             logSecurityEvent('WARN', 'LOGIN_FAILED', {
@@ -163,13 +160,12 @@ const login = async (req, res) => {
             });
         }
 
-        // Compare password with the stored hash
+        // Verify the password
         const isPasswordCorrect = await bcrypt.compare(
             password,
             user.password
         );
 
-        // Reject incorrect passwords
         if (!isPasswordCorrect) {
 
             logSecurityEvent('WARN', 'LOGIN_FAILED', {
@@ -183,23 +179,29 @@ const login = async (req, res) => {
 
         // Generate a new session ID
         await new Promise((resolve, reject) => {
+
             req.session.regenerate((error) => {
+
                 if (error) {
                     return reject(error);
                 }
+
                 resolve();
             });
         });
 
-        // Store the member's ID in the session
+        // Store the authenticated user ID
         req.session.userId = user.id;
 
-        // Save the session
+        // Save the encrypted session
         await new Promise((resolve, reject) => {
+
             req.session.save((error) => {
+
                 if (error) {
                     return reject(error);
                 }
+
                 resolve();
             });
         });
@@ -210,7 +212,6 @@ const login = async (req, res) => {
             role: user.role
         });
 
-        // Return successful login
         return res.status(200).json({
             message: 'Login successful',
             user: {
@@ -223,7 +224,6 @@ const login = async (req, res) => {
 
     } catch (error) {
 
-        // Record login server errors
         logSecurityEvent('ERROR', 'LOGIN_ERROR', {
             error: error.code || error.name
         });
@@ -237,7 +237,6 @@ const login = async (req, res) => {
 // CURRENT USER
 const getCurrentUser = (req, res) => {
 
-    // Return authenticated user information
     return res.status(200).json({
         message: 'Authenticated user',
         user: req.user
@@ -247,17 +246,15 @@ const getCurrentUser = (req, res) => {
 // LOGOUT
 const logout = (req, res) => {
 
-    // Save the user ID before destroying the session
     const userId = req.session.userId;
 
-    // Destroy the session on the server
+    // Destroy the stored session
     req.session.destroy((error) => {
 
-        // Check whether session destruction failed
         if (error) {
 
             logSecurityEvent('ERROR', 'LOGOUT_ERROR', {
-                userId: userId
+                userId
             });
 
             return res.status(500).json({
@@ -266,21 +263,25 @@ const logout = (req, res) => {
         }
 
         // Remove the session cookie
-        res.clearCookie('fittrack.sid');
+        res.clearCookie('fittrack.sid', {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'lax',
+            path: '/'
+        });
 
         // Record successful logout
         logSecurityEvent('INFO', 'LOGOUT_SUCCESS', {
-            userId: userId
+            userId
         });
 
-        // Return successful logout
         return res.status(200).json({
             message: 'Logout successful'
         });
     });
 };
 
-// Export all authentication functions
+// Export authentication functions
 module.exports = {
     register,
     login,

@@ -1,17 +1,17 @@
-// Import the user model function
+// Import the user model
 const { findUserById } = require('../models/userModel');
 
-// Import the security logger
+// Import security logging
 const { logSecurityEvent } = require('../utils/securityLogger');
 
 // Check whether the user is authenticated
 const requireAuth = async (req, res, next) => {
+
     try {
 
-        // Check whether a session exists
+        // Check whether the user has a valid session
         if (!req.session || !req.session.userId) {
 
-            // Record unauthorized access
             logSecurityEvent('WARN', 'ACCESS_DENIED', {
                 reason: 'Authentication required',
                 method: req.method,
@@ -23,15 +23,14 @@ const requireAuth = async (req, res, next) => {
             });
         }
 
-        // Find the logged-in user in the database
+        // Find the user in the database
         const user = await findUserById(
             req.session.userId
         );
 
-        // Check whether the user still exists
+        // Reject invalid sessions
         if (!user) {
 
-            // Record invalid session
             logSecurityEvent('WARN', 'INVALID_SESSION', {
                 reason: 'User not found'
             });
@@ -41,7 +40,7 @@ const requireAuth = async (req, res, next) => {
             });
         }
 
-        // Attach safe user information to the request
+        // Attach safe user information
         req.user = {
             id: user.id,
             name: user.name,
@@ -49,22 +48,20 @@ const requireAuth = async (req, res, next) => {
             role: user.role
         };
 
-        // Continue to the next function
+        // Continue to the next middleware
         next();
 
     } catch (error) {
 
-        // Record authentication errors
         logSecurityEvent('ERROR', 'AUTHENTICATION_ERROR', {
             error: error.code || error.name
         });
 
-        // Return a server error
         return res.status(500).json({
             message: 'Internal server error'
         });
     }
 };
 
-// Export the middleware function
+// Export authentication middleware
 module.exports = { requireAuth };

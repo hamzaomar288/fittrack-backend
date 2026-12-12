@@ -1,11 +1,14 @@
+// Import WebSocket modules
 const WebSocket = require('ws');
 const { WebSocketServer } = require('ws');
+
+// Import user model
 const { findUserById } = require('../models/userModel');
 
 // Store connected clients
 const clients = new Set();
 
-// Start the WebSocket server
+// Initialize WebSocket server
 function initializeWebSocket(server, sessionMiddleware) {
 
     const wss = new WebSocketServer({
@@ -13,42 +16,51 @@ function initializeWebSocket(server, sessionMiddleware) {
         maxPayload: 4096
     });
 
-    // Handle WebSocket connection requests
+    // Handle connection requests
     server.on('upgrade', (request, socket, head) => {
 
-        // Reject invalid WebSocket paths
+        // Check WebSocket path
         if (request.url !== '/ws') {
             socket.destroy();
             return;
         }
 
         // Check browser origin
-        const allowedOrigin = process.env.WS_ALLOWED_ORIGIN
-            || 'http://127.0.0.1:3000';
+        const allowedOrigin =
+            process.env.WS_ALLOWED_ORIGIN ||
+            'https://127.0.0.1:3000';
 
-        if (request.headers.origin &&
-            request.headers.origin !== allowedOrigin) {
+        if (
+            request.headers.origin &&
+            request.headers.origin !== allowedOrigin
+        ) {
 
-            socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+            socket.write(
+                'HTTP/1.1 403 Forbidden\r\n\r\n'
+            );
+
             socket.destroy();
+
             return;
         }
 
-        // Read the existing session cookie
+        // Read the session
         sessionMiddleware(request, {}, async (error) => {
 
             try {
 
-                // Reject unauthenticated users
-                if (error ||
+                if (
+                    error ||
                     !request.session ||
-                    !request.session.userId) {
+                    !request.session.userId
+                ) {
 
                     socket.write(
                         'HTTP/1.1 401 Unauthorized\r\n\r\n'
                     );
 
                     socket.destroy();
+
                     return;
                 }
 
@@ -58,22 +70,23 @@ function initializeWebSocket(server, sessionMiddleware) {
                 );
 
                 if (!user) {
+
                     socket.write(
                         'HTTP/1.1 401 Unauthorized\r\n\r\n'
                     );
 
                     socket.destroy();
+
                     return;
                 }
 
-                // Complete the WebSocket connection
+                // Complete WebSocket connection
                 wss.handleUpgrade(
                     request,
                     socket,
                     head,
                     (ws) => {
 
-                        // Save authenticated user information
                         ws.userId = user.id;
                         ws.sessionId = request.sessionID;
                         ws.sessionStore = request.sessionStore;
@@ -83,13 +96,17 @@ function initializeWebSocket(server, sessionMiddleware) {
                 );
 
             } catch (error) {
-                console.error('WebSocket authentication failed');
+
+                console.error(
+                    'WebSocket authentication failed'
+                );
+
                 socket.destroy();
             }
         });
     });
 
-    // Handle successful connections
+    // Handle connected clients
     wss.on('connection', (ws) => {
 
         clients.add(ws);
@@ -98,7 +115,7 @@ function initializeWebSocket(server, sessionMiddleware) {
             `WebSocket connected: User ${ws.userId}`
         );
 
-        // Send a welcome notification
+        // Send welcome message
         ws.send(JSON.stringify({
             type: 'connected',
             message: 'Connected to FitTrack notifications'
@@ -119,7 +136,7 @@ function initializeWebSocket(server, sessionMiddleware) {
     return wss;
 }
 
-// Check that the session is still valid
+// Verify the active session
 function getActiveUser(ws) {
 
     return new Promise((resolve, reject) => {
@@ -130,36 +147,45 @@ function getActiveUser(ws) {
 
                 try {
 
-                    if (error ||
+                    if (
+                        error ||
                         !session ||
-                        session.userId !== ws.userId) {
+                        session.userId !== ws.userId
+                    ) {
 
                         ws.close(1008, 'Invalid session');
+
                         return resolve(null);
                     }
 
                     // Check session expiration
-                    if (session.cookie.expires &&
+                    if (
+                        session.cookie.expires &&
                         new Date(session.cookie.expires)
-                            .getTime() <= Date.now()) {
+                            .getTime() <= Date.now()
+                    ) {
 
                         ws.close(1008, 'Session expired');
+
                         return resolve(null);
                     }
 
-                    // Retrieve the current user and role
+                    // Retrieve current user
                     const user = await findUserById(
                         ws.userId
                     );
 
                     if (!user) {
+
                         ws.close(1008, 'Invalid user');
+
                         return resolve(null);
                     }
 
                     resolve(user);
 
                 } catch (error) {
+
                     reject(error);
                 }
             }
@@ -167,28 +193,29 @@ function getActiveUser(ws) {
     });
 }
 
-// Send a notification to matching clients
+// Deliver notifications
 async function deliverNotification(notification, filter) {
 
     for (const ws of clients) {
 
         try {
 
-            // Check whether the connection is open
             if (ws.readyState !== WebSocket.OPEN) {
                 continue;
             }
 
-            // Verify the current session and user
             const user = await getActiveUser(ws);
 
-            if (user &&
+            if (
+                user &&
                 filter(user) &&
-                ws.readyState === WebSocket.OPEN) {
+                ws.readyState === WebSocket.OPEN
+            ) {
 
                 ws.send(
                     JSON.stringify(notification),
                     (error) => {
+
                         if (error) {
                             ws.terminate();
                         }
@@ -197,13 +224,17 @@ async function deliverNotification(notification, filter) {
             }
 
         } catch (error) {
-            console.error('Notification delivery failed');
+
+            console.error(
+                'Notification delivery failed'
+            );
+
             ws.terminate();
         }
     }
 }
 
-// Send a private notification to one user
+// Send a private notification
 function sendNotification(userId, notification) {
 
     return deliverNotification(
@@ -212,7 +243,7 @@ function sendNotification(userId, notification) {
     );
 }
 
-// Send notifications to administrators
+// Notify administrators
 function notifyAdmins(notification) {
 
     return deliverNotification(
