@@ -1,14 +1,15 @@
 // Import Express
 const express = require('express');
-
-// Import registration controller
-const { register } = require('../controllers/authController.js');
-
-// Create router
+// Import authentication controllers
+const {
+    register,
+    login
+} = require('../controllers/authController.js');
+// Create an Express router
 const router = express.Router();
-
 // Registration endpoint
 router.post('/register', register);
-
-// Export router
+// Login endpoint
+router.post('/login', login);
+// Export the router
 module.exports = router;
