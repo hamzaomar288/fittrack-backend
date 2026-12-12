@@ -195,9 +195,32 @@ const getCurrentUser = async (req, res) => {
         });
     }
 };
+
+// LOGOUT 
+
+const logout = (req, res) => {
+
+    // Destroy the session on the server
+    req.session.destroy((error) => {
+        // Check whether session destruction failed
+        if (error) {
+            return res.status(500).json({
+                message: 'Logout failed'
+            });
+        }
+        // Remove the session cookie
+        res.clearCookie('fittrack.sid');
+        // Return successful logout
+        return res.status(200).json({
+            message: 'Logout successful'
+        });
+    });
+};
+
 // Export authentication functions
 module.exports = {
     register,
     login,
-    getCurrentUser
+    getCurrentUser,
+    logout
 };
