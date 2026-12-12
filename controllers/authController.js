@@ -1,142 +1,117 @@
-// Import bcryptjs for password hashing
+// Import bcrypt for password hashing and verification
 const bcrypt = require('bcryptjs');
-
 // Import functions from the user model
 const {
     findUserByEmail,
-    createUser
+    createUser,
+    findUserById
 } = require('../models/userModel.js');
-
-// Register a new gym member
+//  REGISTER 
 const register = async (req, res) => {
 
     try {
-
-        // Get information from the request body
+        // Get registration information
         const { name, email, password } = req.body || {};
-
-        // Check that all fields are valid text
-        if (
-            typeof name !== 'string' ||
-            typeof email !== 'string' ||
-            typeof password !== 'string' ||
-            !name.trim() ||
-            !email.trim() ||
-            !password
-        ) {
+        // Check required fields
+        if (!name || !email || !password) {
             return res.status(400).json({
                 message: 'Name, email and password are required'
             });
         }
-
-        // Remove unnecessary spaces
-        const cleanName = name.trim();
-        const cleanEmail = email.trim().toLowerCase();
-
-        // Validate name and email length
-        if (cleanName.length > 100 || cleanEmail.length > 255) {
+        // Check input types
+        if (
+            typeof name !== 'string' ||
+            typeof email !== 'string' ||
+            typeof password !== 'string'
+        ) {
             return res.status(400).json({
-                message: 'Name or email is too long'
+                message: 'Invalid input'
             });
         }
-
-        // Validate email format
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-            return res.status(400).json({
-                message: 'Invalid email address'
-            });
-        }
-
-        // Validate password length
-        if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
+        // Check password length
+        if (
+            password.length < 8 ||
+            Buffer.byteLength(password, 'utf8') > 72
+        ) {
             return res.status(400).json({
                 message: 'Password must have at least 8 characters and at most 72 bytes'
             });
         }
-
         // Check if the email already exists
-        const existingUser = await findUserByEmail(cleanEmail);
-
+        const existingUser = await findUserByEmail(email);
         if (existingUser) {
             return res.status(409).json({
                 message: 'Email already registered'
             });
         }
-        // Hash the password before storing it
+        // Hash the password using bcrypt
         const hashedPassword = await bcrypt.hash(password, 12);
-
-        // Save the member using userModel.js
+        // Create the new member
         const userId = await createUser(
-            cleanName,
-            cleanEmail,
+            name,
+            email,
             hashedPassword
         );
-        // Return a successful registration response
+        // Return successful registration
         return res.status(201).json({
             message: 'Registration successful',
             user: {
                 id: userId,
-                name: cleanName,
-                email: cleanEmail,
+                name: name,
+                email: email,
                 role: 'user'
             }
         });
     } catch (error) {
-        // Handle duplicate emails rejected by MySQL
+        // Handle duplicate email errors
         if (error.code === 'ER_DUP_ENTRY') {
             return res.status(409).json({
                 message: 'Email already registered'
             });
         }
-        // Log unexpected errors in the terminal
+        // Display the error in the terminal
         console.error('Registration error:', error.code || error.name);
-
-        // Return a general server error
+        // Return server error
         return res.status(500).json({
             message: 'Internal server error'
         });
     }
 };
-// Export the registration function
-module.exports = { register };
-// Login an existing gym member
+//  LOGIN 
 const login = async (req, res) => {
     try {
-        // Get email and password from the request
+        // Get login information
         const { email, password } = req.body || {};
-
-        // Check that both fields are provided
-        if (
-            typeof email !== 'string' ||
-            typeof password !== 'string' ||
-            !email.trim() ||
-            !password
-        ) {
+        // Check required fields
+        if (!email || !password) {
             return res.status(400).json({
                 message: 'Email and password are required'
             });
         }
-        // Clean the email address
-        const cleanEmail = email.trim().toLowerCase();
-
-        // Check input length
+        // Check input types
         if (
-            cleanEmail.length > 255 ||
-            Buffer.byteLength(password, 'utf8') > 72
+            typeof email !== 'string' ||
+            typeof password !== 'string'
         ) {
             return res.status(400).json({
-                message: 'Invalid input length'
+                message: 'Invalid input'
             });
         }
-        // Find the member in the database
-        const user = await findUserByEmail(cleanEmail);
-        // Check if the member exists
+        // Reject passwords exceeding bcrypt's limit
+        if (Buffer.byteLength(password, 'utf8') > 72) {
+            return res.status(401).json({
+                message: 'Invalid email or password'
+            });
+        }
+        // Find the member by email
+        const user = await findUserByEmail(email);
+        // Check whether the member exists
         if (!user) {
             return res.status(401).json({
                 message: 'Invalid email or password'
             });
         }
-        // Compare the password with the stored hash
+        // Compare password with the stored hash
         const isPasswordCorrect = await bcrypt.compare(
             password,
             user.password
@@ -147,7 +122,27 @@ const login = async (req, res) => {
                 message: 'Invalid email or password'
             });
         }
-        //Return successful login
+        // Generate a new session ID
+        await new Promise((resolve, reject) => {
+            req.session.regenerate((error) => {
+                if (error) {
+                    return reject(error);
+                }
+                resolve();
+            });
+        });
+        // Store the member's ID in the session
+        req.session.userId = user.id;
+        // Save the session
+        await new Promise((resolve, reject) => {
+            req.session.save((error) => {
+                if (error) {
+                    return reject(error);
+                }
+                resolve();
+            });
+        });
+        // Return successful login
         return res.status(200).json({
             message: 'Login successful',
             user: {
@@ -158,14 +153,51 @@ const login = async (req, res) => {
             }
         });
     } catch (error) {
-        // Log unexpected errors
+        // Display the error in the terminal
         console.error('Login error:', error.code || error.name);
-
-        // Return a server error
+        // Return server error
         return res.status(500).json({
             message: 'Internal server error'
         });
     }
 };
-// Export registration and login functions
-module.exports = { register, login };
+//  CURRENT USER 
+const getCurrentUser = async (req, res) => {
+    try {
+        // Check whether the member is logged in
+        if (!req.session.userId) {
+            return res.status(401).json({
+                message: 'You are not logged in'
+            });
+        }
+        // Find the member using the stored ID
+        const user = await findUserById(
+            req.session.userId
+        );
+        // Check whether the account still exists
+        if (!user) {
+            return res.status(401).json({
+                message: 'Invalid session'
+            });
+        }
+        // Return the authenticated member
+        return res.status(200).json({
+            message: 'Authenticated user',
+            user: user
+        });
+    } catch (error) {
+        // Display the error in the terminal
+        console.error('Session error:', error.code || error.name);
+
+        // Return server error
+        return res.status(500).json({
+            message: 'Internal server error'
+        });
+    }
+};
+// Export authentication functions
+module.exports = {
+    register,
+    login,
+    getCurrentUser
+};

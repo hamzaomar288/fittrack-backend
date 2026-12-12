@@ -1,9 +1,10 @@
 // Import Express
 const express = require('express');
-// Import authentication controllers
+// import authentication controllers
 const {
     register,
-    login
+    login,
+    getCurrentUser
 } = require('../controllers/authController.js');
 // Create an Express router
 const router = express.Router();
@@ -11,5 +12,7 @@ const router = express.Router();
 router.post('/register', register);
 // Login endpoint
 router.post('/login', login);
+// Get the currently logged-in member
+router.get('/me', getCurrentUser);
 // Export the router
 module.exports = router;
