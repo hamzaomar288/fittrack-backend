@@ -1,6 +1,6 @@
 // Import Express
 const express = require('express');
-// Import authentication controllers
+// Import authentication controller functions
 const {
     register,
     login,
@@ -11,15 +11,26 @@ const {
 const {
     requireAuth
 } = require('../middleware/authMiddleware');
-// Create the router
+// Import authorization middleware
+const {
+    requireAdmin
+} = require('../middleware/roleMiddleware');
+// Create the Express router
 const router = express.Router();
-// Public registration endpoint
+// Register a new user
 router.post('/register', register);
-// Public login endpoint
+// Login an existing user
 router.post('/login', login);
-// Protected current user endpoint
+// Get the currently authenticated user
 router.get('/me', requireAuth, getCurrentUser);
-// Logout endpoint
+// Logout the current user
 router.post('/logout', logout);
-// Export the router
+// Test administrator permissions
+router.get('/admin-test', requireAuth, requireAdmin, (req, res) => {
+    // Return successful administrator access
+    return res.status(200).json({
+        message: 'Admin access granted'
+    });
+});
+// Export the authentication router
 module.exports = router;
