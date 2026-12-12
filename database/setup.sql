@@ -226,3 +226,142 @@ SELECT * FROM bookings;
 -- Verify booking constraints and foreign keys
 SHOW CREATE TABLE bookings;
 
+-- BOOKINGS API VERIFICATION
+USE fittrack;
+
+-- Display all booking records
+SELECT * FROM bookings;
+
+-- Display detailed booking information
+SELECT
+    b.id,
+    u.name AS member_name,
+    p.name AS program_name,
+    s.session_date,
+    s.start_time,
+    b.status
+FROM bookings b
+JOIN users u ON b.user_id = u.id
+JOIN schedules s ON b.schedule_id = s.id
+JOIN programs p ON s.program_id = p.id;
+
+-- Verify session capacity
+SELECT
+    s.id AS schedule_id,
+    p.name AS program_name,
+    s.capacity,
+    COUNT(b.id) AS occupied_places,
+    s.capacity - COUNT(b.id) AS available_places
+FROM schedules s
+JOIN programs p ON s.program_id = p.id
+LEFT JOIN bookings b
+    ON s.id = b.schedule_id
+    AND b.status IN ('pending', 'confirmed')
+GROUP BY s.id, p.name, s.capacity;
+
+-- Verify no duplicate bookings exist
+SELECT
+    user_id,
+    schedule_id,
+    COUNT(*) AS total
+FROM bookings
+GROUP BY user_id, schedule_id
+HAVING COUNT(*) > 1;
+
+-- WORKOUTS API TESTING AND VERIFICATION
+
+USE fittrack;
+
+-- Display the workouts table structure
+DESCRIBE workouts;
+
+-- Verify constraints and foreign keys
+SHOW CREATE TABLE workouts;
+
+-- Display all workout records
+SELECT * FROM workouts;
+
+-- Display workouts with member names
+SELECT
+    w.id,
+    u.name AS member_name,
+    w.exercise_name,
+    w.sets,
+    w.reps,
+    w.weight,
+    w.duration,
+    w.workout_date
+FROM workouts w
+JOIN users u ON w.user_id = u.id
+ORDER BY w.id;
+
+-- Calculate workout statistics for each member
+SELECT
+    user_id,
+    COUNT(*) AS total_workouts,
+    SUM(duration) AS total_minutes,
+    SUM(sets) AS total_sets
+FROM workouts
+GROUP BY user_id;
+
+-- PROGRESS TRACKING API VERIFICATION
+
+USE fittrack;
+
+-- Calculate overall statistics for user 1
+SELECT
+    COUNT(*) AS total_workouts,
+    COALESCE(SUM(duration), 0) AS total_minutes,
+    COALESCE(SUM(sets), 0) AS total_sets,
+    COALESCE(SUM(sets * reps), 0) AS total_reps,
+    COALESCE(SUM(sets * reps * weight), 0)
+        AS total_volume,
+    COUNT(DISTINCT exercise_name) AS total_exercises,
+    COUNT(DISTINCT workout_date) AS training_days
+FROM workouts
+WHERE user_id = 1;
+
+-- Calculate statistics for each exercise
+SELECT
+    exercise_name,
+    COUNT(*) AS total_workouts,
+    MAX(weight) AS max_weight,
+    MIN(weight) AS min_weight,
+    ROUND(AVG(weight), 2) AS average_weight,
+    SUM(duration) AS total_minutes
+FROM workouts
+WHERE user_id = 1
+GROUP BY exercise_name;
+
+-- Display daily exercise history
+SELECT
+    workout_date,
+    exercise_name,
+    COUNT(*) AS total_workouts,
+    MAX(weight) AS max_weight,
+    SUM(duration) AS total_minutes
+FROM workouts
+WHERE user_id = 1
+GROUP BY workout_date, exercise_name
+ORDER BY workout_date ASC;
+
+-- PROGRESS TRACKING USER PRIVACY VERIFICATION
+
+USE fittrack;
+
+-- Compare workout statistics for all users
+SELECT
+    u.id AS user_id,
+    u.name,
+    u.role,
+    COUNT(w.id) AS total_workouts,
+    COALESCE(SUM(w.duration), 0) AS total_minutes,
+    COALESCE(SUM(w.sets), 0) AS total_sets,
+    COALESCE(SUM(w.sets * w.reps), 0) AS total_reps,
+    COALESCE(SUM(w.sets * w.reps * w.weight), 0)
+        AS total_volume
+FROM users u
+LEFT JOIN workouts w
+    ON u.id = w.user_id
+GROUP BY u.id, u.name, u.role
+ORDER BY u.id;

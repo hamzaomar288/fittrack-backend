@@ -7,8 +7,9 @@ const scheduleRoutes = require('./routes/scheduleRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
 const workoutRoutes = require('./routes/workoutRoutes');
 const progressRoutes = require('./routes/progressRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 const app = express();
-// Enble JSON requests
+// Enable JSON requests
 app.use(express.json());
 // Check session secret
 if (!process.env.SESSION_SECRET) {
@@ -41,4 +42,5 @@ app.use('/api/v1/schedules', scheduleRoutes);
 app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/workouts', workoutRoutes);
 app.use('/api/v1/progress', progressRoutes);
+app.use('/api/v1/admin', adminRoutes);
 module.exports = { app };
